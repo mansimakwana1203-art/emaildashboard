@@ -4,7 +4,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, RefreshCw, Calendar, MoreVertical } from "lucide-react";
+import { Loader2, RefreshCw, MoreVertical } from "lucide-react";
 import { toast } from "sonner";
 
 interface Campaign {
@@ -12,6 +12,7 @@ interface Campaign {
   name: string;
   subject: string;
   created_at: string;
+  user_id: string;
 }
 
 interface CampaignStats extends Campaign {
@@ -29,38 +30,61 @@ export default function CampaignHistory() {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase
-        .from("campaigns")
-        .select("*")
-        .order("created_at", { ascending: false });
+      // 1. Get current logged-in user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
 
+      // 2. Identify Role strictly
+let userRole: 'admin' | 'manager' | 'member' = 'member'; // Default to member
+
+const { data: adminData } = await supabase.from("admins_table").select("id").eq("id", user.id);
+const { data: managerData } = await supabase.from("managers_table").select("id").eq("id", user.id);
+
+if (adminData && adminData.length > 0) {
+  userRole = 'admin';
+  console.log("Role identified: Admin");
+} else if (managerData && managerData.length > 0) {
+  userRole = 'manager';
+  console.log("Role identified: Manager");
+} else {
+  userRole = 'member';
+  console.log("Role identified: Member");
+}
+
+// 3. Apply the Query
+let campaignQuery = supabase
+  .from("campaigns")
+  .select(`*, campaign_emails (status)`)
+  .order("created_at", { ascending: false });
+
+if (userRole === 'member') {
+  // FORCE filter for members
+  campaignQuery = campaignQuery.eq('user_id', user.id);
+} else if (userRole === 'manager') {
+  const { data: team } = await supabase.from('members_table').select('id').eq('manager_id', user.id);
+  const memberIds = team?.map(m => m.id) || [];
+  campaignQuery = campaignQuery.in('user_id', [user.id, ...memberIds]);
+}
+// Admin (userRole === 'admin') has no filter applied
+      const { data, error } = await campaignQuery;
       if (error) throw error;
 
-      const final: CampaignStats[] = [];
-
-      for (const campaign of data || []) {
-        const { data: emails } = await supabase
-          .from("campaign_emails")
-          .select("status")
-          .eq("campaign_id", campaign.id);
-
-        const total = emails?.length || 0;
-        const sent = emails?.filter(e => e.status === "sent").length || 0;
-        const failed = emails?.filter(e => e.status === "failed").length || 0;
-        const pending = emails?.filter(e => e.status === "pending").length || 0;
-
-        final.push({
+      // 4. Map the data to calculate stats (Original Logic)
+      const final: CampaignStats[] = (data || []).map((campaign: any) => {
+        const emails = campaign.campaign_emails || [];
+        return {
           ...campaign,
-          total,
-          sent,
-          failed,
-          pending,
-        });
-      }
+          total: emails.length,
+          sent: emails.filter((e: any) => e.status === "sent").length,
+          failed: emails.filter((e: any) => e.status === "failed").length,
+          pending: emails.filter((e: any) => e.status === "pending").length,
+        };
+      });
 
       setCampaigns(final);
 
-    } catch (err) {
+    } catch (err: any) {
+      console.error(err);
       toast.error("Failed to load campaigns");
     } finally {
       setLoading(false);
@@ -73,7 +97,7 @@ export default function CampaignHistory() {
 
   const getStatus = (campaign: CampaignStats) => {
     if (campaign.pending > 0) return "Processing";
-    if (campaign.failed > 0) return "Completed";
+    if (campaign.total > 0 && campaign.pending === 0) return "Completed";
     return "Draft";
   };
 
@@ -88,7 +112,6 @@ export default function CampaignHistory() {
       subtitle="View and manage your bulk email campaign history."
     >
       <div className="space-y-6">
-
         <div className="flex justify-end">
           <Button variant="outline" onClick={fetchCampaigns} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
@@ -111,14 +134,9 @@ export default function CampaignHistory() {
                 className="shadow-sm hover:shadow-md transition rounded-xl border"
               >
                 <CardContent className="p-6 space-y-4">
-
-                  {/* Header */}
                   <div className="flex justify-between items-start">
                     <div>
-                      <h3 className="font-semibold text-lg">
-                        {campaign.name}
-                      </h3>
-
+                      <h3 className="font-semibold text-lg">{campaign.name}</h3>
                       <Badge
                         variant="outline"
                         className={`mt-1 ${
@@ -132,39 +150,32 @@ export default function CampaignHistory() {
                         {getStatus(campaign)}
                       </Badge>
                     </div>
-
                     <MoreVertical className="h-4 w-4 text-muted-foreground cursor-pointer" />
                   </div>
 
-                  {/* Subject Preview */}
                   <div className="bg-muted/50 rounded-md p-3 text-sm text-muted-foreground line-clamp-2">
                     "{campaign.subject}"
                   </div>
 
-                  {/* Stats */}
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
                       <p className="text-muted-foreground text-xs">Bulk Count</p>
                       <p className="font-semibold text-lg">{campaign.total}</p>
                     </div>
-
                     <div>
                       <p className="text-muted-foreground text-xs">Date</p>
                       <p className="text-sm">
                         {new Date(campaign.created_at).toLocaleDateString()}
                       </p>
                     </div>
-
                     <div className="text-green-600 font-medium">
                       {campaign.sent} Sent
                     </div>
-
                     <div className="text-red-500 font-medium">
                       {campaign.failed} Failed
                     </div>
                   </div>
 
-                  {/* Progress Bar */}
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div
                       className="bg-blue-600 h-2 rounded-full transition-all"
@@ -172,14 +183,12 @@ export default function CampaignHistory() {
                     />
                   </div>
 
-                  {/* Footer */}
                   <div className="flex justify-between text-xs text-muted-foreground pt-2 border-t">
                     <span>ID: #{campaign.id.slice(0, 6)}</span>
                     <span className="cursor-pointer hover:underline">
                       Process History
                     </span>
                   </div>
-
                 </CardContent>
               </Card>
             ))}

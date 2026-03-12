@@ -58,14 +58,16 @@ export function Header({ title, subtitle }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-4">
+      
         {/* Search Bar */}
+        {/* Commenting out the search bar for now
         <div className="relative hidden md:block">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search..."
-            className="w-64 pl-9 bg-secondary/50 border-0 focus-visible:ring-1"
-          />
-        </div>
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+         <Inputplaceholder="Search..."
+          className="w-64 pl-9 bg-secondary/50 border-0 focus-visible:ring-1"/>
+           </div> 
+          */}
+        
 
         {/* Profile Dropdown */}
         <DropdownMenu>
@@ -86,10 +88,14 @@ export function Header({ title, subtitle }: HeaderProps) {
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
+
+            {/* Profile Settings - Page not created yet */}
+            {/*
             <DropdownMenuItem onClick={() => navigate("/settings")}>
               <Settings className="mr-2 h-4 w-4" /> Profile Settings
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            */}
             
             {/* LOGOUT BUTTON TRIGGER */}
             <DropdownMenuItem 

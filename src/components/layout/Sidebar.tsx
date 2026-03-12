@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Users,
   Mail,
+  ListChecks,
   Upload,
   BarChart3,
   Settings,
@@ -13,9 +14,10 @@ const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
   { name: "Team Members", href: "/team", icon: Users },
   { name: "Email History", href: "/emails", icon: Mail },
+  { name: "Email List", href: "/list", icon: ListChecks },
   { name: "Bulk Send", href: "/bulk-send", icon: Upload },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
-  { name: "Activity Log", href: "/activity", icon: Activity },
+  //{ name: "Activity Log", href: "/activity", icon: Activity },
 ];
 
 export function Sidebar() {
@@ -24,17 +26,13 @@ export function Sidebar() {
   return (
     <aside className="fixed left-0 top-0 z-0 h-screen w-64 bg-sidebar border-r border-sidebar-border-2">
       <div className="flex h-full flex-col">
-        {/* Logo Section - White background removed */}
-        <div className="flex h-20  items-center  px-6 border-b border-sidebar-border/5">
-       
+        {/* Logo Section */}
+        <div className="flex h-20 items-center px-6 border-b border-sidebar-border/5">
           <div className="flex items-center w-full">
-            {/* We use h-10 to keep it clear, and w-auto to let the full 
-               horizontal logo (HGS Heptagon...) show without being squashed.
-            */}
             <img 
               src="/log.png" 
               alt="HGS Logo" 
-              className="h-40 w-auto object-contain object-right-5 " 
+              className="h-40 w-auto object-contain object-right-5" 
             />
           </div>
         </div>
@@ -63,8 +61,7 @@ export function Sidebar() {
         {/* Status Footer */}
         <div className="p-4 border-t border-sidebar-border/5">
           <div className="flex items-center gap-4 px-4 py-10">
-        
-
+            {/* Footer content can be placed here */}
           </div>
         </div>
       </div>

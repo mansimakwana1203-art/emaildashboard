@@ -8,12 +8,14 @@ import { supabase } from "@/lib/supabase";
 
 // Page Imports
 import Index from "./pages/Index";
+import Dashboard from "./pages/Dashboard"; 
 import Team from "./pages/Team";
 import Emails from "./pages/Emails";
 import Emaildb from "./pages/Emaildb"; 
 import BulkSend from "./pages/BulkSend";
 import Analytics from "./pages/Analytics";
-import Activity from "./pages/Activity";
+//comment import Activity from "./pages/Activity";
+import EmailListPage from "./pages/EmailList"; // New Page
 
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
@@ -21,7 +23,6 @@ import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
-// CRITICAL FIX: "export default" added here
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -65,15 +66,16 @@ export default function App() {
 
             {/* Protected Routes */}
             <Route path="/" element={session ? <Index /> : <Navigate to="/login" />} />
+            <Route path="/dashboard" element={session ? <Dashboard /> : <Navigate to="/login" />} />
             <Route path="/emails" element={session ? <Emails /> : <Navigate to="/login" />} />
             <Route path="/emaildb" element={session ? <Emaildb /> : <Navigate to="/login" />} />
             <Route path="/bulk-send" element={session ? <BulkSend /> : <Navigate to="/login" />} />
             <Route path="/analytics" element={session ? <Analytics /> : <Navigate to="/login" />} />
-            <Route path="/activity" element={session ? <Activity /> : <Navigate to="/login" />} />
-            <Route path="/emails" element={<Emails />} />
-
-            
+           {/* Protected <Route path="/activity" element={session ? <Activity /> : <Navigate to="/login" />} />*/}
             <Route path="/team" element={session ? <Team /> : <Navigate to="/login" />} />
+            
+            {/* Protected List Route - Corrected to check session */}
+            <Route path="/list" element={session ? <EmailListPage /> : <Navigate to="/login" />} />
 
             {/* 404 Route */}
             <Route path="*" element={<NotFound />} />

@@ -1,7 +1,7 @@
 import { supabase } from "./supabase";
 
 export const recordActivity = async (
-  action: 'sent_email' | 'user_added' | 'settings_change' | 'bulk_upload' | 'login' | 'logout',
+  action: "sent_email" | "user_added" | "settings_change" | "bulk_upload" | "login" | "logout",
   description: string,
   target: string = ""
 ) => {
@@ -9,9 +9,27 @@ export const recordActivity = async (
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    // Optional: Get IP address using a free service
-    const ipRes = await fetch("https://api.ipify.org?format=json");
-    const ipData = await ipRes.json();
+    // 🔎 Check if user is in admins table
+    const { data: admin } = await supabase
+      .from("admins")
+      .select("id")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!admin) {
+      // Skip logging if not admin
+      return;
+    }
+
+    // Optional: Get IP address
+    let ipAddress = "Unknown";
+    try {
+      const ipRes = await fetch("https://api.ipify.org?format=json");
+      const ipData = await ipRes.json();
+      ipAddress = ipData.ip || "Unknown";
+    } catch {
+      // Ignore IP errors
+    }
 
     const { error } = await supabase.from("activity_logs").insert([
       {
@@ -20,7 +38,7 @@ export const recordActivity = async (
         action,
         description,
         target,
-        ip_address: ipData.ip || "Unknown",
+        ip_address: ipAddress,
       },
     ]);
 
